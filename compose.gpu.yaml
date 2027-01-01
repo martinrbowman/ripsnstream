@@ -1,0 +1,7 @@
+# Added when an Intel GPU is present. The ARM container is privileged and needs nothing extra.
+services:
+  jellyfin:
+    group_add:
+      - "${RENDER_GID:?set by install.sh}"
+    devices:
+      - "${RENDER_NODE:?set by install.sh}:${RENDER_NODE}"

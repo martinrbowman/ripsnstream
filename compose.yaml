@@ -1,0 +1,39 @@
+# Values come from .env, written by scripts/install.sh.
+name: media-server
+
+services:
+  arm:
+    # Stock ARM plus Jellyfin's FFmpeg, see docker/arm/Dockerfile.
+    build: ./docker/arm
+    image: media-server/arm:2.25.0
+    container_name: arm-rippers
+    restart: unless-stopped
+    # Required upstream for disc detection. Also gives access to all optical drives.
+    privileged: true
+    ports:
+      - "8080:8080"
+    environment:
+      ARM_UID: "${PUID:?set by install.sh}"
+      ARM_GID: "${PGID:?set by install.sh}"
+      TZ: "${TZ:?set by install.sh}"
+    volumes:
+      # System disk: database, logs, raw rips and transcode working space
+      - /srv/arm/home:/home/arm
+      - /srv/arm/config:/etc/arm/config
+      # Media directory: finished output (movies/, tv/, unidentified/, music/)
+      - "${MEDIA_DIR:?set by install.sh}:/home/arm/media/completed"
+      - "${MEDIA_DIR:?set by install.sh}/music:/home/arm/music"
+
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    container_name: jellyfin
+    restart: unless-stopped
+    user: "${PUID:?set by install.sh}:${PGID:?set by install.sh}"
+    # Host networking: web UI on 8096 plus LAN client discovery.
+    network_mode: host
+    environment:
+      TZ: "${TZ:?set by install.sh}"
+    volumes:
+      - /srv/jellyfin/config:/config
+      - /srv/jellyfin/cache:/cache
+      - "${MEDIA_DIR:?set by install.sh}:/media:ro"

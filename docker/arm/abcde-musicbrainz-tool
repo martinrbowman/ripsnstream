@@ -1,0 +1,15 @@
+#!/bin/sh
+# Retry wrapper. When MusicBrainz is busy the real tool prints an error but exits 0,
+# so abcde gives up and tags the CD as "Unknown Artist".
+real=/usr/bin/abcde-musicbrainz-tool
+out=$(mktemp) err=$(mktemp)
+trap 'rm -f "$out" "$err"' EXIT
+for try in 1 2 3 4 5 6; do
+  "$real" "$@" >"$out" 2>"$err"
+  rc=$?
+  grep -q "currently busy" "$err" || break
+  [ "$try" -lt 6 ] && sleep $((try * 5))
+done
+cat "$out"
+cat "$err" >&2
+exit "$rc"

@@ -1,0 +1,20 @@
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts
+        run: shellcheck --severity=warning scripts/*.sh docker/arm/abcde-musicbrainz-tool
+      - name: Compose files
+        env:
+          PUID: "1000"
+          PGID: "1000"
+          TZ: Etc/UTC
+          MEDIA_DIR: /home/media
+          RENDER_GID: "992"
+          RENDER_NODE: /dev/dri/renderD128
+        run: |
+          docker compose -f compose.yaml config -q
+          docker compose -f compose.yaml -f compose.gpu.yaml config -q
